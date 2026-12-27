@@ -1,0 +1,26 @@
+name: Publier Falcora
+on:
+  push:
+    branches: [publication]
+permissions:
+  contents: write
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Mettre les fichiers en ligne
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N=$(grep -oP '^NOM=\K.*' version.txt)
+          sha256sum FALCORA.apk Falcora-Windows.exe
+          gh release delete derniere-version --yes --cleanup-tag || true
+          gh release create derniere-version FALCORA.apk Falcora-Windows.exe version.txt --target main --title "Falcora $N" --notes "Android : FALCORA.apk. Windows 10 et 11 : Falcora-Windows.exe." --latest
+      - name: Ranger
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for b in publication essai essai-resultats essai-resultats-34 essai-resultats-36; do
+            gh api -X DELETE "repos/${{ github.repository }}/git/refs/heads/$b" || true
+          done
